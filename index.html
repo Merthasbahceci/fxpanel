@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>FXHoreca Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0f0f0f;--surface:#1a1a1a;--surface2:#222;--border:#2a2a2a;--text:#e8e0d4;--muted:#7a7268;--accent:#e8b84b;--accent2:#d4753c;--green:#4caf84;--red:#ef5350;--blue:#60a5fa}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);overflow:hidden;height:100vh}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.login-wrap{display:flex;align-items:center;justify-content:center;height:100vh}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:48px 40px;width:420px;max-width:95%}
+.login-title{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;margin-top:12px;text-align:center}
+.login-sub{color:var(--muted);font-size:14px;margin-top:4px;text-align:center}
+.app-layout{display:flex;height:100vh}
+.sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar .logo{padding:20px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.logo-icon{width:40px;height:40px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:#0f0f0f}
+.logo-text{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;line-height:1.2}
+.logo-text span{display:block;font-size:10px;color:var(--muted);font-family:'DM Sans',sans-serif;font-weight:400}
+.nav{flex:1;overflow-y:auto;padding:12px 8px}
+.nav-section{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1.5px;padding:16px 12px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;color:var(--muted);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--accent);color:#0f0f0f;font-weight:700}
+.sidebar-footer{padding:12px;border-top:1px solid var(--border)}
+.shop-badge{background:var(--surface2);border-radius:10px;padding:10px 14px;font-size:13px;font-weight:600;margin-bottom:8px}
+.shop-badge span{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.logout-btn{display:flex;align-items:center;gap:8px;padding:8px 14px;color:var(--red);font-size:12px;cursor:pointer;border-radius:8px}
+.logout-btn:hover{background:rgba(239,83,80,.08)}
+.lang-bar{display:flex;gap:4px;padding:8px 0}
+.lang-btn{flex:1;text-align:center;padding:5px;border-radius:6px;font-size:11px;font-weight:700;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer}
+.lang-btn.active{background:rgba(232,184,75,.15);border-color:var(--accent);color:var(--accent)}
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.page-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:700}
+.content{flex:1;padding:20px 24px;overflow-y:auto}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;border:none;cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--accent);color:#0f0f0f}.btn-primary:hover{filter:brightness(1.1)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}.btn-outline:hover{border-color:var(--accent)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-green{background:var(--green);color:#fff}
+.btn-red{background:transparent;border:1px solid var(--red);color:var(--red)}
+.form-control{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font-size:14px;font-family:inherit}
+.form-control:focus{outline:none;border-color:var(--accent)}
+.form-label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:500}
+.form-group{margin-bottom:12px}
+.alert{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px}
+.alert-success{background:rgba(76,175,132,.1);border:1px solid rgba(76,175,132,.3);color:var(--green)}
+.alert-error{background:rgba(239,83,80,.1);border:1px solid rgba(239,83,80,.3);color:var(--red)}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-yellow{background:rgba(232,184,75,.15);color:var(--accent)}
+.badge-green{background:rgba(76,175,132,.15);color:var(--green)}
+.badge-blue{background:rgba(96,165,250,.15);color:var(--blue)}
+.badge-red{background:rgba(239,83,80,.15);color:var(--red)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px}
+.panel-title{font-family:'Syne',sans-serif;font-weight:700;font-size:15px}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px}
+.card-label{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:6px}
+.card-value{font-family:'Syne',sans-serif;font-size:32px;font-weight:800}
+.search-bar{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 14px}
+.search-bar input{flex:1;background:none;border:none;color:var(--text);font-size:14px;outline:none}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.5px;padding:12px 10px;border-bottom:1px solid var(--border)}
+td{padding:12px 10px;border-bottom:1px solid var(--border);font-size:13px}
+.folder-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.folder-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 16px;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+.folder-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.folder-card.has-items{border-color:var(--green);box-shadow:0 0 0 2px rgba(76,175,132,.3)}
+.prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.prod-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:all .2s}
+.prod-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.prod-card.selected{border-color:var(--green);box-shadow:0 0 0 2px rgba(76,175,132,.2)}
+.prod-img{width:100%;height:120px;object-fit:cover;background:var(--surface2)}
+.prod-noimg{width:100%;height:120px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--muted)}
+.prod-body{padding:10px}
+.prod-name{font-size:12px;font-weight:600;line-height:1.3;margin-bottom:4px}
+.sort-bar{display:flex;gap:6px}
+.sort-btn{padding:6px 14px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer}
+.sort-btn:hover{background:var(--surface2);color:var(--text)}
+.sort-btn.active{background:var(--accent);border-color:var(--accent);color:#0f0f0f;font-weight:700}
+.order-layout{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}
+.cart-sticky{position:sticky;top:0}
+.cart-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+.cart-rm{background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;padding:2px 6px}
+.cart-rm:hover{color:var(--red)}
+.qty-box{width:60px;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);color:var(--text);font-size:13px;text-align:center}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="login-screen" class="login-wrap">
+  <div class="login-card">
+    <div style="width:64px;height:64px;background:var(--accent);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#0f0f0f;font-family:'Syne',sans-serif;margin:0 auto 18px;letter-spacing:-1px">FX</div>
+    <div class="login-title">FXHoreca Panel</div>
+    <div class="login-sub" id="login-sub">Log in met uw gebruikersnaam</div>
+    <div style="display:flex;gap:6px;justify-content:center;margin:20px 0">
+      <button class="lang-btn active" onclick="setLang('nl')">NL</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
+      <button class="lang-btn" onclick="setLang('tr')">TR</button>
+    </div>
+    <div id="login-error" class="alert alert-error hidden"></div>
+    <div class="form-group"><label class="form-label" id="lbl-user">Gebruikersnaam</label><input type="text" id="login-user" class="form-control" autocomplete="off"></div>
+    <div class="form-group"><label class="form-label" id="lbl-pass">Wachtwoord</label><input type="password" id="login-pass" class="form-control"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;font-size:15px;padding:13px" onclick="doLogin()" id="login-btn">Inloggen</button>
+  </div>
+</div>
+
+<div id="app-layout" class="app-layout hidden">
+  <aside class="sidebar">
+    <div class="logo"><div class="logo-icon">FX</div><div class="logo-text">FXHoreca<span id="sidebar-role"></span></div></div>
+    <nav class="nav" id="sidebar-nav"></nav>
+    <div class="sidebar-footer">
+      <div class="lang-bar">
+        <button class="lang-btn" onclick="setLang('nl')">NL</button>
+        <button class="lang-btn" onclick="setLang('en')">EN</button>
+        <button class="lang-btn" onclick="setLang('tr')">TR</button>
+      </div>
+      <div class="shop-badge"><span id="uname"></span><span id="urole"></span></div>
+      <div class="logout-btn" onclick="doLogout()">🚪 <span id="btn-logout">Uitloggen</span></div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="topbar"><div class="page-title" id="page-title"></div><div id="topbar-right"></div></div>
+    <div class="content" id="page-content"></div>
+  </main>
+</div>
+
+<script>
+const SB_URL='https://kxiygduembqitjwdaukn.supabase.co';
+const SB_KEY='sb_publishable_hpcra08G18CrOmaDDYorkA_NhNQJIaw';
+const IMG_BASE=SB_URL+'/storage/v1/object/public/app/products/';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+
+let me=null,lang=localStorage.getItem('fxlang')||'nl',page='dashboard',cart=JSON.parse(localStorage.getItem('fxcart')||'{}'),orderSup=null,catalogSup=null,catalogSort='name_asc';
+
+const T={
+tr:{login_sub:'Kullanici adinizla giris yapin',username:'Kullanici Adi',password:'Sifre',login_btn:'Giris Yap',login_err:'Kullanici adi veya sifre hatali.',dashboard:'Dashboard',orders:'Siparisler',catalog:'Katalog / Urunler',stock:'Stoklar',settings:'Ayarlar',my_orders:'Siparislerim',order_now:'Siparis Ver',logout:'Cikis Yap',general:'GENEL',prod_menu:'URUNLER',system:'SISTEM',order_menu:'SIPARIS',admin_panel:'Yonetici Paneli',mgr_panel:'Mudur Paneli',admin_role:'Yonetici',mgr_role:'Mudur',cust_role:'Musteri',total_orders:'SIPARISLER',pending:'BEKLEYEN',stock_warn:'STOK UYARISI',stock_val:'STOK DEGERI',recent:'Son Siparisler',low_stock:'Dusuk Stok',see_all:'Tumunu Gor',no_orders:'Henuz siparis yok',top_month:'Bu Ay En Cok',suppliers:'Tedarikciler',products:'Urunler',search:'Ara...',name:'Urun Adi',category:'Kategori',supplier:'Tedarikci',cost:'Alis Fiyati',btw:'Vergi',deposit:'Depozito',pack:'Paket',unit:'Birim',photo:'Foto',edit:'Duzenle',del:'Sil',save:'Kaydet',cancel:'Iptal',add:'Ekle',add_prod:'Urun Ekle',del_prod:'Urunu Sil',back:'Geri',critical:'Kritik',low:'Dusuk',ok:'Yeterli',total_prod:'Toplam Urun',bulk:'Toplu Islem',zero:'Tum 0',hundred:'Tum 100',date:'Tarih',store:'Magaza',customer:'Musteri',status:'Durum',actions:'Islem',items:'Kalem',approve:'Onayla',reject:'Reddet',detail:'Detay',all:'Tumu',filter:'Filtre',cart:'Sepet',cart_empty:'Sepet bos',total:'Toplam',confirm:'Siparisi Onayla',sent:'Siparis Alindi!',note:'Siparis Notu',clear:'Sepeti Bosalt',back_sup:'Tedarikcilere Don',users:'Kullanicilar',add_user:'Kullanici Ekle',fullname:'Ad Soyad',email:'E-posta',role:'Rol',newpass:'Yeni sifre',no_sup:'Tedarikcisiz',price:'Fiyat',preparing:'Hazirlaniyor',delivered:'Teslim Edildi',priced:'Fiyati Girilmis',total_sv:'Toplam Stok Degeri',tax_free:'Vergisiz',expensive:'En Pahali',sup_cost:'Tedarikci Maliyet',sv:'stok degeri',sending:'Gonderiliyor...',select:'Secin',qty:'Adet',selections:'Secimler sepette kalir',update:'Guncelle'},
+en:{login_sub:'Sign in with your username',username:'Username',password:'Password',login_btn:'Sign In',login_err:'Invalid username or password.',dashboard:'Dashboard',orders:'Orders',catalog:'Catalogue / Products',stock:'Stock',settings:'Settings',my_orders:'My Orders',order_now:'Place Order',logout:'Logout',general:'GENERAL',prod_menu:'PRODUCTS',system:'SYSTEM',order_menu:'ORDER',admin_panel:'Admin Panel',mgr_panel:'Manager Panel',admin_role:'Administrator',mgr_role:'Manager',cust_role:'Customer',total_orders:'ORDERS',pending:'PENDING',stock_warn:'STOCK WARNING',stock_val:'STOCK VALUE',recent:'Recent Orders',low_stock:'Low Stock',see_all:'See All',no_orders:'No orders yet',top_month:'Most Ordered',suppliers:'Suppliers',products:'Products',search:'Search...',name:'Product Name',category:'Category',supplier:'Supplier',cost:'Cost Price',btw:'Tax',deposit:'Deposit',pack:'Pack Info',unit:'Unit',photo:'Photo',edit:'Edit',del:'Delete',save:'Save',cancel:'Cancel',add:'Add',add_prod:'Add Product',del_prod:'Delete Product',back:'Back',critical:'Critical',low:'Low',ok:'Sufficient',total_prod:'Total Products',bulk:'Bulk Action',zero:'All to 0',hundred:'All to 100',date:'Date',store:'Store',customer:'Customer',status:'Status',actions:'Actions',items:'Items',approve:'Approve',reject:'Reject',detail:'Details',all:'All',filter:'Filter',cart:'Cart',cart_empty:'Cart is empty',total:'Total',confirm:'Confirm Order',sent:'Order Placed!',note:'Order Note',clear:'Clear Cart',back_sup:'Back to Suppliers',users:'Users',add_user:'Add User',fullname:'Full Name',email:'Email',role:'Role',newpass:'New password',no_sup:'No Supplier',price:'Price',preparing:'Preparing',delivered:'Delivered',priced:'Priced Products',total_sv:'Total Stock Value',tax_free:'Tax Free',expensive:'Most Expensive',sup_cost:'Supplier Cost',sv:'stock value',sending:'Sending...',select:'Select',qty:'Qty',selections:'Selections stay in cart',update:'Update'},
+nl:{login_sub:'Log in met uw gebruikersnaam',username:'Gebruikersnaam',password:'Wachtwoord',login_btn:'Inloggen',login_err:'Ongeldige gebruikersnaam of wachtwoord.',dashboard:'Dashboard',orders:'Bestellingen',catalog:'Catalogus / Producten',stock:'Voorraad',settings:'Instellingen',my_orders:'Mijn Bestellingen',order_now:'Bestelling Plaatsen',logout:'Uitloggen',general:'ALGEMEEN',prod_menu:'PRODUCTEN',system:'SYSTEEM',order_menu:'BESTELLING',admin_panel:'Beheerderspaneel',mgr_panel:'Managerpaneel',admin_role:'Beheerder',mgr_role:'Manager',cust_role:'Klant',total_orders:'BESTELLINGEN',pending:'IN AFWACHTING',stock_warn:'VOORRAADWAARSCHUWING',stock_val:'VOORRAADWAARDE',recent:'Recente Bestellingen',low_stock:'Lage Voorraad',see_all:'Alles Bekijken',no_orders:'Nog geen bestellingen',top_month:'Meest Besteld',suppliers:'Leveranciers',products:'Producten',search:'Zoeken...',name:'Productnaam',category:'Categorie',supplier:'Leverancier',cost:'Inkoopprijs',btw:'BTW',deposit:'Statiegeld',pack:'Verpakking',unit:'Eenheid',photo:'Foto',edit:'Bewerken',del:'Verwijderen',save:'Opslaan',cancel:'Annuleren',add:'Toevoegen',add_prod:'Product Toevoegen',del_prod:'Product Verwijderen',back:'Terug',critical:'Kritiek',low:'Laag',ok:'Voldoende',total_prod:'Totaal Producten',bulk:'Bulkactie',zero:'Alle op 0',hundred:'Alle op 100',date:'Datum',store:'Winkel',customer:'Klant',status:'Status',actions:'Acties',items:'Artikelen',approve:'Goedkeuren',reject:'Afwijzen',detail:'Details',all:'Alles',filter:'Filteren',cart:'Winkelwagen',cart_empty:'Winkelwagen is leeg',total:'Totaal',confirm:'Bestelling Bevestigen',sent:'Bestelling Geplaatst!',note:'Opmerking',clear:'Winkelwagen Legen',back_sup:'Terug naar Leveranciers',users:'Gebruikers',add_user:'Gebruiker Toevoegen',fullname:'Volledige Naam',email:'E-mail',role:'Rol',newpass:'Nieuw wachtwoord',no_sup:'Geen Leverancier',price:'Prijs',preparing:'In Voorbereiding',delivered:'Afgeleverd',priced:'Geprijsde Producten',total_sv:'Totale Voorraadwaarde',tax_free:'BTW-vrij',expensive:'Duurste Producten',sup_cost:'Leverancier Kosten',sv:'voorraadwaarde',sending:'Verzenden...',select:'Selecteer',qty:'Aantal',selections:'Selecties blijven in winkelwagen',update:'Bijwerken'}
+};
+function t(k){return T[lang]?.[k]||T.en?.[k]||k}
+
+function setLang(l){
+  lang=l;localStorage.setItem('fxlang',l);
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active',b.textContent.trim()===l.toUpperCase()));
+  if(!me){document.getElementById('login-sub').textContent=t('login_sub');document.getElementById('lbl-user').textContent=t('username');document.getElementById('lbl-pass').textContent=t('password');document.getElementById('login-btn').textContent=t('login_btn')}
+  else{buildNav();go(page)}
+}
+
+// AUTH
+async function doLogin(){
+  const u=document.getElementById('login-user').value.trim(),p=document.getElementById('login-pass').value,err=document.getElementById('login-error');
+  err.classList.add('hidden');
+  if(!u||!p){err.textContent=t('login_err');err.classList.remove('hidden');return}
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p)))).map(b=>b.toString(16).padStart(2,'0')).join('');
+  const{data,error}=await sb.from('users').select('*').eq('username',u).eq('password_hash',hash).eq('is_active',true).single();
+  if(error||!data){err.textContent=t('login_err');err.classList.remove('hidden');return}
+  me=data;
+  await sb.from('users').update({last_login:new Date().toISOString()}).eq('id',data.id);
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app-layout').classList.remove('hidden');
+  buildNav();go('dashboard');
+}
+document.getElementById('login-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+document.getElementById('login-user').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('login-pass').focus()});
+
+function doLogout(){me=null;document.getElementById('app-layout').classList.add('hidden');document.getElementById('login-screen').classList.remove('hidden');document.getElementById('login-user').value='';document.getElementById('login-pass').value=''}
+
+function buildNav(){
+  const a=me.role==='admin',m=me.role==='manager',s=a||m;
+  document.getElementById('sidebar-role').textContent=a?t('admin_panel'):(m?t('mgr_panel'):(me.store||''));
+  document.getElementById('uname').textContent=me.name;
+  document.getElementById('urole').textContent=a?t('admin_role'):(m?t('mgr_role'):t('cust_role'));
+  document.getElementById('btn-logout').textContent=t('logout');
+  let h='';
+  if(s){
+    h+=`<div class="nav-section">${t('general')}</div>`;
+    h+=ni('dashboard','⊞',t('dashboard'));h+=ni('orders','📦',t('orders'));
+    h+=`<div class="nav-section">${t('prod_menu')}</div>`;
+    h+=ni('catalog','🏷',t('catalog'));h+=ni('stock','📄',t('stock'));
+    if(m){h+=`<div class="nav-section">${t('order_menu')}</div>`;h+=ni('order','🛒',t('order_now'));h+=ni('myorders','📋',t('my_orders'))}
+    if(a){h+=`<div class="nav-section">${t('system')}</div>`;h+=ni('settings','⚙',t('settings'))}
+  }else{
+    h+=ni('dashboard','⊞',t('dashboard'));h+=ni('catalog','🏷',t('catalog'));h+=ni('order','🛒',t('order_now'));h+=ni('myorders','📋',t('my_orders'));
+  }
+  document.getElementById('sidebar-nav').innerHTML=h;
+}
+function ni(p,i,l){return`<div class="nav-item ${page===p?'active':''}" onclick="go('${p}')">${i} ${l}</div>`}
+
+// ROUTER
+async function go(p){page=p;buildNav();const el=document.getElementById('page-content');document.getElementById('topbar-right').innerHTML='';
+  if(p==='dashboard')await pgDash(el);else if(p==='catalog')await pgCatalog(el);else if(p==='stock')await pgStock(el);
+  else if(p==='orders')await pgOrders(el);else if(p==='order')await pgOrder(el);else if(p==='myorders')await pgMyOrders(el);
+  else if(p==='settings')await pgSettings(el);else el.innerHTML=''}
+
+// DASHBOARD
+async function pgDash(el){
+  document.getElementById('page-title').textContent=t('dashboard');
+  const today=new Date().toISOString().split('T')[0];
+  const{data:tod}=await sb.from('orders').select('id,status').gte('created_at',today);
+  const tot=tod?.length||0,pend=tod?.filter(o=>o.status==='beklemede').length||0;
+  const{data:low}=await sb.from('products').select('id,name,stock,category,supplier').eq('is_active',true).lte('stock',10).order('stock');
+  let h=`<div class="cards-grid">
+    <div class="card"><div class="card-label">${t('total_orders')}</div><div class="card-value">${tot}</div></div>
+    <div class="card"><div class="card-label">${t('pending')}</div><div class="card-value" style="color:var(--accent)">${pend}</div></div>
+    <div class="card"><div class="card-label">${t('stock_warn')}</div><div class="card-value" style="color:${low?.length?'var(--red)':'var(--green)'}">${low?.length||0}</div></div></div>`;
+  if(me.role==='admin'){
+    const{data:pr}=await sb.from('products').select('cost_price,btw_rate,stock').eq('is_active',true);
+    const sv=pr?.reduce((s,p)=>s+(p.cost_price||0)*(p.stock||0),0)||0;
+    const b9=pr?.filter(p=>p.btw_rate===9).length||0,b21=pr?.filter(p=>p.btw_rate===21).length||0,b0=pr?.filter(p=>p.btw_rate===0).length||0;
+    h+=`<div class="panel"><div class="panel-title" style="margin-bottom:14px">📊 ${t('stock_val')}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+      <div style="background:var(--surface2);padding:14px;border-radius:10px"><div style="font-size:11px;color:var(--muted)">${t('priced')}</div><div style="font-size:22px;font-weight:700;color:var(--green)">${pr?.filter(p=>p.cost_price>0).length||0} / ${pr?.length||0}</div></div>
+      <div style="background:var(--surface2);padding:14px;border-radius:10px"><div style="font-size:11px;color:var(--muted)">${t('total_sv')}</div><div style="font-size:22px;font-weight:700;color:var(--accent)">€${sv.toFixed(2)}</div></div></div>
+    <div style="display:flex;gap:8px"><div style="flex:1;background:rgba(76,175,132,.1);border:1px solid rgba(76,175,132,.3);padding:10px;border-radius:8px;text-align:center"><div style="font-size:20px;font-weight:700;color:var(--green)">${b9}</div><div style="font-size:11px;color:var(--muted)">BTW 9%</div></div><div style="flex:1;background:rgba(232,184,75,.1);border:1px solid rgba(232,184,75,.3);padding:10px;border-radius:8px;text-align:center"><div style="font-size:20px;font-weight:700;color:var(--accent)">${b21}</div><div style="font-size:11px;color:var(--muted)">BTW 21%</div></div><div style="flex:1;background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.3);padding:10px;border-radius:8px;text-align:center"><div style="font-size:20px;font-weight:700;color:var(--blue)">${b0}</div><div style="font-size:11px;color:var(--muted)">${t('tax_free')}</div></div></div></div>`;
+  }
+  if(low?.length){h+=`<div class="panel"><div class="panel-title" style="margin-bottom:12px">⚠ ${t('low_stock')}</div>`;low.slice(0,8).forEach(p=>{h+=`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><div><div style="font-size:13px;font-weight:500">${p.name}</div><div style="font-size:11px;color:var(--muted)">${p.category||''} ${p.supplier?'· '+p.supplier:''}</div></div><span class="badge ${p.stock<=0?'badge-red':'badge-yellow'}">${p.stock}</span></div>`});h+='</div>'}
+  el.innerHTML=h;
+}
+
+// CATALOG
+async function pgCatalog(el){document.getElementById('page-title').textContent=t('catalog');if(catalogSup)await pgCatProds(el);else await pgCatFolders(el)}
+async function pgCatFolders(el){
+  document.getElementById('topbar-right').innerHTML=`<button class="btn btn-primary btn-sm" onclick="showAddProd()">+ ${t('add_prod')}</button>`;
+  const{data}=await sb.from('products').select('supplier').eq('is_active',true);
+  const c={};data?.forEach(p=>{const s=p.supplier||'__none__';c[s]=(c[s]||0)+1});
+  let h=`<div class="search-bar" style="max-width:350px;margin-bottom:16px"><span>🔍</span><input type="text" placeholder="${t('search')}" oninput="fltF(this.value)"></div><div class="folder-grid" id="fg">`;
+  Object.entries(c).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([s,n])=>{if(s==='__none__')return;h+=`<div class="folder-card" data-n="${s.toLowerCase()}" onclick="catalogSup='${s.replace(/'/g,"\\'")}';pgCatalog(document.getElementById('page-content'))"><div style="font-size:42px;margin-bottom:10px">📁</div><div style="font-size:14px;font-weight:700;font-family:'Syne',sans-serif">${s}</div><div style="font-size:11px;color:var(--muted)">${n} ${t('products')}</div></div>`});
+  if(c.__none__)h+=`<div class="folder-card" data-n="diger" onclick="catalogSup='__none__';pgCatalog(document.getElementById('page-content'))"><div style="font-size:42px;opacity:.5;margin-bottom:10px">📁</div><div style="font-size:14px;font-weight:700;color:var(--muted)">${t('no_sup')}</div><div style="font-size:11px;color:var(--muted)">${c.__none__}</div></div>`;
+  h+='</div>';el.innerHTML=h;
+}
+window.fltF=v=>{v=v.toLowerCase();document.querySelectorAll('.folder-card').forEach(c=>{c.style.display=(c.dataset.n||'').includes(v)?'':'none'})};
+async function pgCatProds(el){
+  let q=sb.from('products').select('*').eq('is_active',true);
+  if(catalogSup==='__none__')q=q.or('supplier.is.null,supplier.eq.');else q=q.eq('supplier',catalogSup);
+  const om={name_asc:'name',stock_asc:'stock',stock_desc:'stock',price_desc:'cost_price',price_asc:'cost_price'};
+  q=q.order(om[catalogSort]||'name',{ascending:!catalogSort.endsWith('_desc')});
+  const{data:ps}=await q;const lb=catalogSup==='__none__'?t('no_sup'):catalogSup;
+  let h=`<button class="btn btn-outline btn-sm" onclick="catalogSup=null;pgCatalog(document.getElementById('page-content'))" style="margin-bottom:16px">← ${t('back')}</button>`;
+  h+=`<div style="font-size:16px;font-weight:700;font-family:'Syne',sans-serif;margin-bottom:14px">${lb} <span style="font-size:13px;color:var(--muted)">(${ps?.length||0})</span></div>`;
+  h+=`<div style="display:flex;gap:8px;margin-bottom:14px">`;
+  ['name_asc','stock_asc','stock_desc','price_desc','price_asc'].forEach(s=>{const l={name_asc:'A-Z',stock_asc:'↓ '+t('stock'),stock_desc:'↑ '+t('stock'),price_desc:'↑ '+t('price'),price_asc:'↓ '+t('price')};h+=`<button class="sort-btn ${catalogSort===s?'active':''}" onclick="catalogSort='${s}';pgCatProds(document.getElementById('page-content'))">${l[s]}</button>`});
+  h+='</div><div class="prod-grid">';
+  ps?.forEach(p=>{const sc=p.stock<=0?'var(--red)':(p.stock<=10?'var(--accent)':'var(--green)');
+    h+=`<div class="prod-card">${p.image?`<img src="${IMG_BASE}${p.image}" class="prod-img" onerror="this.outerHTML='<div class=prod-noimg>📷</div>'">`:'<div class="prod-noimg">📷</div>'}<div class="prod-body"><div class="prod-name">${p.name}</div><div style="font-size:10px;color:var(--muted);margin-bottom:4px"><span class="badge badge-blue" style="font-size:9px">${p.category}</span></div>`;
+    if(p.cost_price>0)h+=`<div style="font-size:12px;font-weight:700;color:var(--accent)">€${Number(p.cost_price).toFixed(2)} <span style="font-size:10px;color:var(--muted)">BTW ${p.btw_rate||0}%</span></div>`;
+    if(p.deposit>0)h+=`<div style="font-size:10px;color:var(--muted)">+ €${Number(p.deposit).toFixed(2)}</div>`;
+    if(p.pack_size)h+=`<div style="font-size:10px;color:var(--muted)">${p.pack_size}</div>`;
+    h+=`<div style="margin-top:4px;font-size:12px;font-weight:600;color:${sc}">${p.stock} ${p.unit||'adet'}</div>`;
+    h+=`<button class="btn btn-outline btn-sm" style="width:100%;margin-top:6px;justify-content:center;font-size:11px" onclick="editProd(${p.id})">${t('edit')}</button></div></div>`});
+  h+='</div>';el.innerHTML=h;
+}
+
+// STOCK
+async function pgStock(el){
+  document.getElementById('page-title').textContent=t('stock');
+  const{data:ps}=await sb.from('products').select('*').eq('is_active',true).order('stock');
+  const cr=ps?.filter(p=>p.stock<=0).length||0,lo=ps?.filter(p=>p.stock>0&&p.stock<=10).length||0,ok=ps?.filter(p=>p.stock>10).length||0;
+  let h=`<div class="cards-grid">
+    <div class="card" style="border-color:var(--red)"><div class="card-label">${t('critical')} (0)</div><div class="card-value" style="color:var(--red)">${cr}</div></div>
+    <div class="card" style="border-color:var(--accent)"><div class="card-label">${t('low')} (1-10)</div><div class="card-value" style="color:var(--accent)">${lo}</div></div>
+    <div class="card" style="border-color:var(--green)"><div class="card-label">${t('ok')} (10+)</div><div class="card-value" style="color:var(--green)">${ok}</div></div>
+    <div class="card"><div class="card-label">${t('total_prod')}</div><div class="card-value">${ps?.length||0}</div></div></div>`;
+  h+=`<div style="display:flex;gap:10px;margin-bottom:16px;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:12px"><div style="flex:1;font-size:13px;color:var(--muted);display:flex;align-items:center">${t('bulk')}:</div>
+    <button class="btn btn-red btn-sm" onclick="bulkStk(0)">⚠ ${t('zero')}</button>
+    <button class="btn btn-green btn-sm" onclick="bulkStk(100)">✔ ${t('hundred')}</button></div>`;
+  h+=`<div class="panel"><table><thead><tr><th>${t('photo')}</th><th>${t('name')}</th><th>${t('supplier')}</th><th>${t('stock')}</th><th>${t('status')}</th><th>${t('update')}</th></tr></thead><tbody>`;
+  ps?.forEach(p=>{const sc=p.stock<=0?'badge-red':(p.stock<=10?'badge-yellow':'badge-green'),sl=p.stock<=0?t('critical'):(p.stock<=10?t('low'):t('ok'));
+    h+=`<tr><td>${p.image?`<img src="${IMG_BASE}${p.image}" style="width:40px;height:40px;object-fit:cover;border-radius:6px" onerror="this.outerHTML='📷'">`:'📷'}</td><td style="font-weight:500">${p.name}</td><td style="font-size:11px;color:var(--accent2)">${p.supplier||'-'}</td><td style="font-weight:600;color:${p.stock<=0?'var(--red)':(p.stock<=10?'var(--accent)':'var(--green)')}">${p.stock}</td><td><span class="badge ${sc}">${sl}</span></td><td><div style="display:flex;gap:6px"><input type="number" min="0" value="${p.stock}" class="qty-box" id="s${p.id}"><button class="btn btn-primary btn-sm" onclick="updStk(${p.id})">OK</button></div></td></tr>`});
+  h+='</tbody></table></div>';el.innerHTML=h;
+}
+window.updStk=async id=>{const v=parseInt(document.getElementById('s'+id).value)||0;await sb.from('products').update({stock:v,updated_at:new Date().toISOString()}).eq('id',id);pgStock(document.getElementById('page-content'))};
+window.bulkStk=async v=>{if(!confirm(t('all')+' → '+v+'?'))return;await sb.from('products').update({stock:v,updated_at:new Date().toISOString()}).eq('is_active',true);pgStock(document.getElementById('page-content'))};
+
+// ORDERS
+async function pgOrders(el){
+  document.getElementById('page-title').textContent=t('orders');
+  const{data:os}=await sb.from('orders').select('*').order('created_at',{ascending:false});
+  let h=`<div class="panel"><table><thead><tr><th>#</th><th>${t('date')}</th><th>${t('store')}</th><th>${t('status')}</th><th>${t('actions')}</th></tr></thead><tbody>`;
+  if(!os?.length)h+=`<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px">${t('no_orders')}</td></tr>`;
+  os?.forEach(o=>{const b=o.status==='beklemede'?'badge-yellow':(o.status==='teslim edildi'?'badge-green':(o.status==='iptal'?'badge-red':'badge-blue'));const d=new Date(o.created_at);
+    h+=`<tr><td>#${o.id}</td><td>${d.toLocaleDateString()} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</td><td style="color:var(--accent)">${o.store||''}</td><td><span class="badge ${b}">${o.status}</span></td><td>`;
+    if(o.status==='beklemede')h+=`<button class="btn btn-green btn-sm" onclick="ordStat(${o.id},'onaylandi')">✔ ${t('approve')}</button> <button class="btn btn-red btn-sm" onclick="ordStat(${o.id},'iptal')">✘ ${t('reject')}</button>`;
+    else h+=`<button class="btn btn-outline btn-sm" onclick="ordDetail(${o.id})">${t('detail')}</button>`;
+    h+='</td></tr>'});
+  h+='</tbody></table></div>';el.innerHTML=h;
+}
+window.ordStat=async(id,st)=>{await sb.from('orders').update({status:st,updated_at:new Date().toISOString()}).eq('id',id);pgOrders(document.getElementById('page-content'))};
+window.ordDetail=async id=>{
+  const{data:o}=await sb.from('orders').select('*').eq('id',id).single();
+  const{data:items}=await sb.from('order_items').select('*').eq('order_id',id);
+  const el=document.getElementById('page-content');const d=new Date(o.created_at);
+  const b=o.status==='beklemede'?'badge-yellow':(o.status==='teslim edildi'?'badge-green':(o.status==='iptal'?'badge-red':'badge-blue'));
+  let h=`<button class="btn btn-outline btn-sm" onclick="pgOrders(document.getElementById('page-content'))" style="margin-bottom:16px">← ${t('back')}</button>`;
+  h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px"><div class="panel">`;
+  h+=`<div class="panel-title" style="margin-bottom:12px">${t('orders')} #${o.id}</div>`;
+  h+=`<div style="font-size:13px"><b>${t('date')}:</b> ${d.toLocaleDateString()} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>`;
+  h+=`<div style="font-size:13px;margin-top:6px"><b>${t('store')}:</b> <span style="color:var(--accent)">${o.store||''}</span></div>`;
+  h+=`<div style="margin-top:6px"><span class="badge ${b}">${o.status}</span></div>`;
+  if(o.notes)h+=`<div style="margin-top:10px;padding:10px;background:var(--surface2);border-radius:8px;font-size:12px">${t('note')}: ${o.notes}</div>`;
+  if(o.status==='beklemede')h+=`<div style="margin-top:14px;display:flex;gap:8px"><button class="btn btn-green btn-sm" onclick="ordStat(${o.id},'onaylandi');setTimeout(()=>ordDetail(${o.id}),500)">✔ ${t('approve')}</button><button class="btn btn-red btn-sm" onclick="ordStat(${o.id},'iptal');setTimeout(()=>ordDetail(${o.id}),500)">✘ ${t('reject')}</button></div>`;
+  else if(o.status==='onaylandi')h+=`<div style="margin-top:14px"><button class="btn btn-primary btn-sm" onclick="ordStat(${o.id},'hazirlaniyor');setTimeout(()=>ordDetail(${o.id}),500)">📦 ${t('preparing')}</button></div>`;
+  else if(o.status==='hazirlaniyor')h+=`<div style="margin-top:14px"><button class="btn btn-green btn-sm" onclick="ordStat(${o.id},'teslim edildi');setTimeout(()=>ordDetail(${o.id}),500)">✅ ${t('delivered')}</button></div>`;
+  h+=`</div><div class="panel"><div class="panel-title" style="margin-bottom:12px">${items?.length||0} ${t('products')}</div>`;
+  items?.forEach(i=>{h+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)"><div style="font-size:13px;font-weight:500">${i.product_name}</div><div style="font-size:16px;font-weight:700;color:var(--accent)">${i.qty}</div></div>`});
+  h+=`</div></div>`;el.innerHTML=h;
+};
+
+// ORDER PLACE
+async function pgOrder(el){document.getElementById('page-title').textContent=t('order_now');if(orderSup)await pgOrderProds(el);else await pgOrderFolders(el)}
+async function pgOrderFolders(el){
+  const{data}=await sb.from('products').select('supplier,id').eq('is_active',true).gt('stock',0);
+  const c={};data?.forEach(p=>{const s=p.supplier||'__none__';c[s]=(c[s]||0)+1});
+  let h='<div class="order-layout"><div>';
+  h+=`<div style="font-size:12px;color:var(--muted);margin-bottom:14px">${t('selections')}</div>`;
+  h+=`<div class="search-bar" style="max-width:350px;margin-bottom:16px"><span>🔍</span><input type="text" placeholder="${t('search')}" oninput="fltF(this.value)"></div>`;
+  h+='<div class="folder-grid" id="fg">';
+  Object.entries(c).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([s,n])=>{if(s==='__none__')return;
+    const cc=Object.values(cart).filter(i=>i.sup===s).length;
+    h+=`<div class="folder-card ${cc?'has-items':''}" data-n="${s.toLowerCase()}" onclick="orderSup='${s.replace(/'/g,"\\'")}';pgOrder(document.getElementById('page-content'))">`;
+    if(cc)h+=`<div style="position:absolute;top:-8px;right:-8px;background:var(--green);color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">${cc}</div>`;
+    h+=`<div style="font-size:42px;margin-bottom:10px">📁</div><div style="font-size:14px;font-weight:700;font-family:'Syne',sans-serif">${s}</div><div style="font-size:11px;color:var(--muted)">${n} ${t('products')}</div></div>`});
+  h+='</div></div>';h+=cartHTML();h+='</div>';el.innerHTML=h;
+}
+async function pgOrderProds(el){
+  let q=sb.from('products').select('*').eq('is_active',true).gt('stock',0);
+  if(orderSup==='__none__')q=q.or('supplier.is.null,supplier.eq.');else q=q.eq('supplier',orderSup);
+  const{data:ps}=await q.order('name');
+  let h='<div class="order-layout"><div>';
+  h+=`<button class="btn btn-outline btn-sm" onclick="orderSup=null;pgOrder(document.getElementById('page-content'))" style="margin-bottom:16px">← ${t('back_sup')}</button>`;
+  h+=`<div style="font-size:16px;font-weight:700;font-family:'Syne',sans-serif;margin-bottom:4px">${orderSup==='__none__'?t('no_sup'):orderSup}</div>`;
+  h+=`<div style="font-size:12px;color:var(--muted);margin-bottom:14px">${ps?.length||0} ${t('products')} · ${t('selections')}</div>`;
+  h+=`<div class="search-bar" style="margin-bottom:14px;max-width:350px"><span>🔍</span><input type="text" placeholder="${t('search')}" oninput="fltP(this.value)"></div>`;
+  h+='<div class="prod-grid">';
+  ps?.forEach(p=>{const inC=cart[p.id];
+    h+=`<div class="prod-card ${inC?'selected':''}" data-n="${p.name.toLowerCase()}" id="oc${p.id}">`;
+    h+=p.image?`<img src="${IMG_BASE}${p.image}" class="prod-img" onerror="this.outerHTML='<div class=prod-noimg>📦</div>'">`:'<div class="prod-noimg">📦</div>';
+    h+=`<div class="prod-body"><div class="prod-name">${p.name}</div><div style="font-size:10px;color:var(--muted);margin-bottom:6px">${p.category} · ${p.unit||'adet'}</div>`;
+    h+=`<div style="display:flex;align-items:center;gap:6px"><input type="number" min="0" max="${p.stock}" value="${inC?.qty||''}" placeholder="0" class="qty-box" id="q${p.id}" onchange="cartUpd(${p.id},'${p.name.replace(/'/g,"\\'")}','${p.unit||'adet'}','${(p.supplier||'').replace(/'/g,"\\'")}')"><span style="font-size:10px;color:var(--muted)">${p.unit||'adet'}</span></div></div></div>`});
+  h+='</div></div>';h+=cartHTML();h+='</div>';el.innerHTML=h;
+}
+window.fltP=v=>{v=v.toLowerCase();document.querySelectorAll('.prod-card').forEach(c=>{c.style.display=(c.dataset.n||'').includes(v)?'':'none'})};
+
+window.cartUpd=(id,name,unit,sup)=>{
+  const v=Math.max(0,parseInt(document.getElementById('q'+id)?.value)||0);
+  if(v>0){cart[id]={id,name,qty:v,unit,sup}}else{delete cart[id]}
+  localStorage.setItem('fxcart',JSON.stringify(cart));
+  const card=document.getElementById('oc'+id);
+  if(card){card.classList.toggle('selected',v>0)}
+  // Update cart display without full re-render
+  const cp=document.getElementById('cart-panel');
+  if(cp)cp.outerHTML=cartHTML();
+};
+window.cartDel=id=>{delete cart[id];localStorage.setItem('fxcart',JSON.stringify(cart));pgOrder(document.getElementById('page-content'))};
+
+function cartHTML(){
+  const keys=Object.keys(cart);
+  let h='<div class="cart-sticky" id="cart-panel"><div class="panel" style="padding:18px">';
+  h+=`<div style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:12px">🛒 ${t('cart')}</div>`;
+  if(!keys.length){h+=`<div style="text-align:center;padding:24px 0;color:var(--muted)">${t('cart_empty')}</div>`}
+  else{
+    let tot=0;
+    keys.forEach(k=>{const i=cart[k];tot+=i.qty;h+=`<div class="cart-item"><div><div style="font-weight:500;max-width:180px">${i.name}</div><div style="color:var(--accent);font-weight:600">${i.qty} ${i.unit}</div></div><button class="cart-rm" onclick="cartDel(${k})">×</button></div>`});
+    h+=`<div style="border-top:1px solid var(--border);margin-top:10px;padding-top:10px;display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--muted)">${t('total')}:</span><span style="font-weight:700;color:var(--accent)">${tot} ${t('items')} (${keys.length})</span></div>`;
+    h+=`<div style="margin-top:12px"><label class="form-label">${t('note')}</label><textarea id="ordnotes" class="form-control" rows="2"></textarea></div>`;
+    h+=`<button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:12px;font-size:15px;padding:13px" id="sendbtn" onclick="sendOrder()">${t('confirm')}</button>`;
+    h+=`<button style="width:100%;margin-top:8px;padding:10px;background:none;border:1px solid var(--border);border-radius:8px;color:var(--muted);cursor:pointer;font-size:12px" onclick="cart={};localStorage.removeItem('fxcart');pgOrder(document.getElementById('page-content'))">${t('clear')}</button>`;
+  }
+  h+='</div></div>';return h;
+}
+
+window.sendOrder=async()=>{
+  const keys=Object.keys(cart);if(!keys.length)return;
+  const btn=document.getElementById('sendbtn');if(!btn||btn.disabled)return;
+  btn.disabled=true;btn.textContent=t('sending');
+  const notes=document.getElementById('ordnotes')?.value||'';
+  try{
+    const{data:order,error}=await sb.from('orders').insert({user_id:me.id,store:me.store||me.name,status:'beklemede',notes}).select().single();
+    if(error)throw error;
+    const items=keys.map(k=>({order_id:order.id,product_id:parseInt(k),product_name:cart[k].name,qty:cart[k].qty}));
+    await sb.from('order_items').insert(items);
+    // Stok dusur
+    for(const k of keys){
+      const{data:p}=await sb.from('products').select('stock').eq('id',parseInt(k)).single();
+      if(p){await sb.from('products').update({stock:Math.max(0,(p.stock||0)-cart[k].qty)}).eq('id',parseInt(k))}
+    }
+    cart={};localStorage.removeItem('fxcart');
+    alert(t('sent')+' #'+order.id);
+    go('orders');
+  }catch(e){alert('Error: '+(e.message||e));btn.disabled=false;btn.textContent=t('confirm')}
+};
+
+// MY ORDERS
+async function pgMyOrders(el){
+  document.getElementById('page-title').textContent=t('my_orders');
+  const{data:os}=await sb.from('orders').select('*').eq('user_id',me.id).order('created_at',{ascending:false});
+  let h=`<div class="panel"><table><thead><tr><th>#</th><th>${t('date')}</th><th>${t('status')}</th><th>${t('actions')}</th></tr></thead><tbody>`;
+  if(!os?.length)h+=`<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:32px">${t('no_orders')}</td></tr>`;
+  os?.forEach(o=>{const b=o.status==='beklemede'?'badge-yellow':(o.status==='teslim edildi'?'badge-green':(o.status==='iptal'?'badge-red':'badge-blue'));const d=new Date(o.created_at);
+    h+=`<tr><td>#${o.id}</td><td>${d.toLocaleDateString()} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</td><td><span class="badge ${b}">${o.status}</span></td><td><button class="btn btn-outline btn-sm" onclick="ordDetail(${o.id})">${t('detail')}</button></td></tr>`});
+  h+='</tbody></table></div>';el.innerHTML=h;
+}
+
+// SETTINGS
+async function pgSettings(el){
+  document.getElementById('page-title').textContent=t('settings');
+  if(me.role!=='admin'){el.innerHTML='';return}
+  const{data:users}=await sb.from('users').select('*').order('role').order('name');
+  let h=`<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><div class="panel-title">${t('users')}</div><button class="btn btn-primary btn-sm" onclick="document.getElementById('auf').classList.toggle('hidden')">+ ${t('add_user')}</button></div>`;
+  h+=`<div id="auf" class="hidden" style="background:var(--surface2);border-radius:10px;padding:16px;margin-bottom:16px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+    <input type="text" id="nu-n" class="form-control" placeholder="${t('fullname')} *">
+    <input type="text" id="nu-u" class="form-control" placeholder="${t('username')} *">
+    <input type="password" id="nu-p" class="form-control" placeholder="${t('newpass')} *">
+    <select id="nu-r" class="form-control"><option value="customer">${t('cust_role')}</option><option value="manager">${t('mgr_role')}</option><option value="admin">${t('admin_role')}</option></select>
+    <input type="text" id="nu-s" class="form-control" placeholder="${t('store')}"></div>
+    <button class="btn btn-primary btn-sm" onclick="addUsr()">${t('add')}</button></div>`;
+  h+=`<table><thead><tr><th>${t('fullname')}</th><th>${t('username')}</th><th>${t('role')}</th><th>${t('actions')}</th></tr></thead><tbody>`;
+  users?.forEach(u=>{const rl=u.role==='admin'?t('admin_role'):(u.role==='manager'?t('mgr_role'):t('cust_role'));const rb=u.role==='admin'?'badge-yellow':(u.role==='manager'?'badge-blue':'badge-green');
+    h+=`<tr><td style="font-weight:500">${u.name}${u.store?'<div style="font-size:10px;color:var(--muted)">'+u.store+'</div>':''}</td><td style="color:var(--muted);font-size:12px">${u.username}</td><td><span class="badge ${rb}">${rl}</span></td><td>`;
+    if(u.id!==me.id)h+=`<button class="btn btn-red btn-sm" onclick="delUsr(${u.id},'${u.name.replace(/'/g,"\\'")}')">🗑</button>`;
+    h+='</td></tr>'});
+  h+='</tbody></table></div>';el.innerHTML=h;
+}
+window.addUsr=async()=>{
+  const n=document.getElementById('nu-n').value.trim(),u=document.getElementById('nu-u').value.trim(),p=document.getElementById('nu-p').value,r=document.getElementById('nu-r').value,s=document.getElementById('nu-s').value.trim();
+  if(!n||!u||p.length<6){alert('Name, username, password (min 6) required');return}
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p)))).map(b=>b.toString(16).padStart(2,'0')).join('');
+  const{error}=await sb.from('users').insert({name:n,username:u,password_hash:hash,role:r,store:s||n,is_active:true});
+  if(error){alert(error.message);return}
+  pgSettings(document.getElementById('page-content'));
+};
+window.delUsr=async(id,name)=>{if(!confirm(name+' - delete?'))return;await sb.from('users').delete().eq('id',id);pgSettings(document.getElementById('page-content'))};
+
+// Placeholders
+window.editProd=id=>{alert('Edit #'+id+' - coming soon')};
+window.showAddProd=()=>{alert('Add product - coming soon')};
+
+setLang(lang);
+</script>
+</body>
+</html>
